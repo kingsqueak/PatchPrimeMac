@@ -15,6 +15,7 @@ struct StartHereView: View {
     @Environment(\.openWindow) private var openWindow
     var showRouting: () -> Void
     @State private var listenDevice = ""
+    @State private var listenLeft = 1
     @State private var micDevice = ""
     @State private var micChannel = 1
     @State private var micName = ""
@@ -49,7 +50,15 @@ struct StartHereView: View {
                             ForEach(hardwareDevices.filter { $0.outputs > 0 }) { Text($0.name).tag($0.name) }
                         }
                         .frame(maxWidth: 380)
-                        Button("Add Output") { model.send("out-add", listenDevice, "device", listenDevice, "1", "2") }
+                        .onChange(of: listenDevice) { listenLeft = 1 }
+                        let chosen = hardwareDevices.first { $0.name == listenDevice }
+                        if let chosen, chosen.outputs > 2 {
+                            OutputChannelPicker(device: chosen, left: $listenLeft).frame(maxWidth: 300)
+                        }
+                        Button("Add Output") {
+                            let (left, right) = OutputChannelPicker.pair(listenLeft, of: chosen?.outputs ?? 2)
+                            model.send("out-add", listenDevice, "device", listenDevice, "\(left)", "\(right)")
+                        }
                             .disabled(listenDevice.isEmpty)
                     }
                 }

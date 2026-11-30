@@ -114,6 +114,23 @@ public func listAudioDevices() -> [AudioDeviceInfo] {
     }
 }
 
+/// The names a device gives its channels ("Main Left", "Output 3"), one per channel,
+/// "" where it names none.
+public func channelNames(uid: String, input: Bool, count: Int) -> [String] {
+    guard let id = deviceForUID(uid) else { return Array(repeating: "", count: count) }
+    return (1...max(count, 1)).prefix(count).map { channel in
+        var address = AudioObjectPropertyAddress(mSelector: kAudioObjectPropertyElementName,
+            mScope: input ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput,
+            mElement: UInt32(channel))
+        var value: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectHasProperty(id, &address),
+            AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr
+        else { return "" }
+        return (value?.takeRetainedValue() as String?) ?? ""
+    }
+}
+
 public func deviceForUID(_ uid: String) -> AudioObjectID? {
     var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
         mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)

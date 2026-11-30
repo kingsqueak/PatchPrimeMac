@@ -397,12 +397,38 @@ struct RoutingView: View {
     }
 }
 
+/// Which of a device's outputs an output plays on: a stereo pair (1–2, 3–4 …), or
+/// the last channel alone when the count is odd. Named the way the device names them.
+struct OutputChannelPicker: View {
+    let device: DeviceRow
+    @Binding var left: Int
+
+    /// The 1-based channels for a pair starting at `left` on a device with `count` outputs.
+    static func pair(_ left: Int, of count: Int) -> (Int, Int) {
+        let l = min(max(left, 1), max(count, 1))
+        return (l, min(l + 1, max(count, 1)))
+    }
+
+    var body: some View {
+        let names = channelNames(uid: device.uid, input: false, count: device.outputs)
+        Picker("Channels", selection: $left) {
+            ForEach(Array(stride(from: 1, through: device.outputs, by: 2)), id: \.self) { l in
+                let (_, r) = Self.pair(l, of: device.outputs)
+                let named = [names[l - 1], r != l ? names[r - 1] : ""].filter { !$0.isEmpty }
+                let numbers = r == l ? "\(l)" : "\(l)–\(r)"
+                Text(named.isEmpty ? numbers : "\(numbers): \(named.joined(separator: " / "))").tag(l)
+            }
+        }
+    }
+}
+
 struct SetupView: View {
     @EnvironmentObject var model: Model
     @State private var name = ""
     @State private var stripDevice = ""
     @State private var channel = 1
     @State private var outDevice = ""
+    @State private var outLeft = 1
     @State private var virtualName = ""
     @State private var virtualOutput = true
     // A rate or buffer change restarts the engine, so it's confirmed first.
@@ -446,9 +472,16 @@ struct SetupView: View {
                     Text("Choose").tag("")
                     ForEach(snap.devices.filter { $0.outputs > 0 }) { Text($0.label(among: snap.devices)).tag($0.uid) }
                 }
+                .onChange(of: outDevice) { outLeft = 1 }
+                let chosen = snap.devices.first { $0.uid == outDevice }
+                if let chosen, chosen.outputs > 2 {
+                    OutputChannelPicker(device: chosen, left: $outLeft)
+                }
                 Button("Add Output") {
-                    let device = snap.devices.first { $0.uid == outDevice }?.name ?? outDevice
-                    model.send("out-add", device, "device", outDevice, "1", "2")
+                    let device = chosen?.name ?? outDevice
+                    let (left, right) = OutputChannelPicker.pair(outLeft, of: chosen?.outputs ?? 2)
+                    let label = left == 1 ? device : "\(device) \(left)–\(right)"
+                    model.send("out-add", label, "device", outDevice, "\(left)", "\(right)")
                 }
                     .disabled(outDevice.isEmpty)
             }

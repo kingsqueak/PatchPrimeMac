@@ -36,7 +36,7 @@ PatchPrimeMac is free and open source (GPL-3.0-or-later). It needs a Mac with Ap
 
 Open PatchPrimeMac (in Applications, or from the menu bar icon). The first time, the mixer shows a **Start here** panel that sets up the usual mix in five steps, ticking each off as it's done:
 
-1. **Where you listen**: pick your speakers or headphones and click **Add Output**.
+1. **Where you listen**: pick your speakers or headphones and click **Add Output**. On an interface with more than two outputs, also pick the **Channels** they're on (3–4, say).
 2. **Your apps' sound**: **Set Up Patch Desktop** creates a virtual device called Patch Desktop, makes it the Mac's sound output, adds it as the **Desktop** strip and sends it to where you listen. From then on every app plays into the mixer. Apps that choose their own output device (call, streaming and radio apps, music software) have a setting for it: set it to Patch Desktop, or create a virtual device just for that app (see [Virtual devices and the system defaults](#virtual-devices-and-the-system-defaults)) to give it its own strip. To go back to playing straight to your speakers, pick them in System Settings → Sound.
 3. **Your microphones and instruments**: pick the device and channel and click **Add Input**. They aren't sent to your speakers until you route them, so a microphone can't feed back.
 4. **A microphone for apps** (optional): **Set Up Patch Mic** creates Patch Mic, makes it the Mac's microphone, and sends your inputs to it, so call and streaming apps hear your microphones with their effects.
@@ -46,7 +46,7 @@ Open PatchPrimeMac (in Applications, or from the menu bar icon). The first time,
 
 - **Hardware output starts off.** Until you turn it on (the button at the top right), nothing reaches your speakers or headphones, so a mistake in routing can't blast your amplifier. When it's on, every hardware output has a safety limiter at −6 dBFS: nothing louder leaves.
 - **Add your inputs** in **Setup → Add an input**: pick the device and the channel (a microphone on input 1 of your interface, say), and give it a name.
-- **Add your outputs** in **Setup → Add a hardware output**: your headphones or speakers.
+- **Add your outputs** in **Setup → Add a hardware output**: your headphones or speakers. On an interface with more than two outputs, **Channels** picks the pair (1–2, 3–4 …), named the way the interface names them; add one output per pair to feed speakers and a headphone amp from the same interface. An output's channels can't be changed later: remove it and add it again.
 - **Virtual devices** (Setup → Virtual devices): create one that apps play into (Desktop), add it as a strip with **Add Strip**, and make it the Mac's default output with **Make Default**, so your apps' sound comes through the mixer. Create one that apps record from (Mic), add it as an output, and pick it as the microphone in your streaming or call app. The Mac lists them with "Patch" in front: Patch Desktop, Patch Mic.
 - **Route** each strip where it should go (see [Routing](#routing)).
 
