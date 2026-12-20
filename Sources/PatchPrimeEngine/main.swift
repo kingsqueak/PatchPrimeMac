@@ -578,7 +578,7 @@ final class Engine: NSObject, PPEngineService, NSXPCListenerDelegate, @unchecked
         let keys = keys.filter { recordings[$0] == nil && label(of: $0) != nil }
         guard !keys.isEmpty else { return Reply(ok: false, text: take ? "nothing armed to record" : "nothing to record") }
         let now = Date()
-        var folder = RecordingFiles.folder
+        var folder = RecordingFiles.folder(settings)
         if take {
             folder = RecordingFiles.unique(folder.appendingPathComponent("Take \(RecordingFiles.stamp(now))", isDirectory: true))
         }
@@ -1069,6 +1069,18 @@ final class Engine: NSObject, PPEngineService, NSXPCListenerDelegate, @unchecked
             guard let format = RecordingFormat(rawValue: args.first!) else { return Reply(ok: false, text: "record-format flac|wav|aac") }
             next.recordFormat = format.rawValue
             return commit(next, "done; the next recording is \(format.rawValue.uppercased())")
+        case "record-folder" where args.count >= 1:
+            let path = args.joined(separator: " ")
+            if path == "default" {
+                next.recordFolder = nil
+            } else {
+                let expanded = (path as NSString).expandingTildeInPath
+                guard expanded.hasPrefix("/") else { return Reply(ok: false, text: "record-folder <full path>|default") }
+                next.recordFolder = URL(fileURLWithPath: expanded, isDirectory: true).standardizedFileURL.path
+            }
+            let folder = RecordingFiles.folder(next)
+            if let problem = RecordingFiles.problem(with: folder) { return Reply(ok: false, text: problem) }
+            return commit(next, "done; the next recording goes to \(folder.path)")
         case "record-inputs" where args.count == 1:
             guard args.first == "raw" || args.first == "processed" else { return Reply(ok: false, text: "record-inputs raw|processed") }
             next.recordProcessed = args.first == "processed"
@@ -1718,7 +1730,7 @@ final class Engine: NSObject, PPEngineService, NSXPCListenerDelegate, @unchecked
             default output|input <virtual slot> | default-device output|input <device name or UID>
             strip-remove <n> | bus-remove <n> | out-remove <n> | move strip|bus|out <n> <steps>
             record strip|bus|out <n>   start or stop recording it to a file
-            record-format flac|wav|aac | record-inputs raw|processed
+            record-format flac|wav|aac | record-inputs raw|processed | record-folder <path>|default
             multitrack on|off | arm strip|bus|out <n> on|off | take [start|stop]   armed strips, in step
             play <file> | play-stop | play-pause on|off | play-seek <seconds> | play-loop on|off
             play-into strip|bus|out <n>   a strip: in place of its device; a bus or output: added in
@@ -1767,7 +1779,9 @@ final class Engine: NSObject, PPEngineService, NSXPCListenerDelegate, @unchecked
         snap.engineRate = engineRate
         snap.recording = recordings.mapValues(\.seconds)
         snap.takeRunning = recordings.values.contains(where: \.take)
-        snap.recordFolder = RecordingFiles.folder.path
+        snap.recordFolder = RecordingFiles.folder(settings).path
+        snap.recordFolderIsDefault = settings.recordFolder?.isEmpty ?? true
+        snap.soundboardFolder = BuiltInSounds.folder.path
         snap.playInto = playTarget() ?? ""
         snap.padsInto = padsTarget() ?? ""
         snap.padsPlaying = padPlayers.mapValues { [$0.player.position, $0.player.duration] }

@@ -149,11 +149,11 @@ final class Model: ObservableObject {
     func send(_ words: String...) { send(words) }
 
     /// Asks the engine and hands back the reply on the main thread.
-    func ask(_ words: [String], _ done: @escaping @MainActor (Reply) -> Void) {
+    func ask(_ words: [String], timeout: Double = 1, _ done: @escaping @MainActor (Reply) -> Void) {
         guard !offlineSample else { return }
         let link = self.link
         Task.detached(priority: .userInitiated) {
-            let reply = link.send(words, timeout: 1)
+            let reply = link.send(words, timeout: timeout)
             await MainActor.run { done(reply) }
         }
     }

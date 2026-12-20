@@ -11,6 +11,7 @@
 import AudioToolbox
 import Foundation
 import PPCore
+import PPShared
 
 enum RecordingFormat: String, CaseIterable {
     case flac, wav, aac
@@ -28,8 +29,39 @@ enum RecordingFormat: String, CaseIterable {
 }
 
 enum RecordingFiles {
-    static var folder: URL {
+    /// ~/Music/PatchPrimeMac: recordings unless the user chose another folder, and
+    /// always the soundboard's sounds.
+    static var defaultFolder: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/PatchPrimeMac", isDirectory: true)
+    }
+
+    /// Where recordings go: the folder chosen in the settings, or the default.
+    static func folder(_ settings: Settings) -> URL {
+        guard let path = settings.recordFolder, !path.isEmpty else { return defaultFolder }
+        return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
+    }
+
+    /// Why recordings can't go to this folder (nil: they can). Creates it if missing.
+    static func problem(with folder: URL) -> String? {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        if fm.fileExists(atPath: folder.path, isDirectory: &isDir) {
+            if !isDir.boolValue { return "\(folder.path) isn't a folder" }
+        } else {
+            do {
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            } catch {
+                return "couldn't create \(folder.path): \(error.localizedDescription)"
+            }
+        }
+        // A real try: macOS's privacy checks (Documents, Desktop, other drives) only
+        // show when the engine itself writes there.
+        let probe = folder.appendingPathComponent(".patchprime-write-test-\(getpid())")
+        guard fm.createFile(atPath: probe.path, contents: Data()) else {
+            return "the engine can't write to \(folder.path); check its permissions, or allow PatchPrimeEngine in System Settings → Privacy & Security → Files and Folders"
+        }
+        try? fm.removeItem(at: probe)
+        return nil
     }
 
     static func stamp(_ date: Date) -> String {

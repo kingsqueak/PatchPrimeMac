@@ -247,6 +247,8 @@ struct RecordingsView: View {
                     .help(armed.isEmpty ? "Arm some strips first" : "Records: \(armed.compactMap { s.label(of: $0) }.joined(separator: ", "))")
                 }
                 Spacer()
+                Button("Change Folder…") { chooseFolder() }
+                    .help("Choose the folder recordings go to. Recordings already made stay where they are.")
                 Button("Open Folder") { openFolder() }
             }
             .padding(10)
@@ -279,6 +281,11 @@ struct RecordingsView: View {
             HStack {
                 Text(problem ?? "Recordings go to \(folder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")). Double-click one to play it.")
                     .font(.caption).foregroundStyle(problem == nil ? Color.secondary : Color.red)
+                if !model.snapshot.recordFolderIsDefault {
+                    Button("Use ~/Music/PatchPrimeMac") { setFolder("default") }
+                        .controlSize(.small)
+                        .help("Go back to the default folder for recordings.")
+                }
                 Spacer()
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(Array(selection)) }
                     .disabled(selection.isEmpty)
@@ -289,6 +296,7 @@ struct RecordingsView: View {
         }
         .onAppear(perform: reload)
         .onChange(of: model.snapshot.recording.count) { reload() }
+        .onChange(of: model.snapshot.recordFolder) { selection = []; reload() }
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
             if !model.snapshot.recording.isEmpty { reload() } // lengths of what's being recorded
         }
@@ -297,6 +305,28 @@ struct RecordingsView: View {
     func reload() {
         files = RecordingFile.list(in: folder)
         selection = selection.filter { url in files.contains { $0.url == url } }
+    }
+
+    func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = folder
+        panel.prompt = "Use This Folder"
+        panel.message = "Choose the folder recordings go to"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        setFolder(url.path)
+    }
+
+    /// Asks the engine to record into this folder ("default" for ~/Music/PatchPrimeMac).
+    /// A while to answer: macOS may first ask whether the engine may use the folder.
+    func setFolder(_ path: String) {
+        problem = nil
+        model.ask(["record-folder", path], timeout: 60) { reply in
+            problem = reply.ok ? nil : "Couldn't use that folder: \(reply.text)"
+        }
     }
 
     func openFolder() {

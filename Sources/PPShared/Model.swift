@@ -282,8 +282,9 @@ public struct Settings: Codable, Equatable, Sendable {
     /// Recording: the file format ("flac", "wav" or "aac"), whether a hardware input
     /// records after its effects and fader (processed) or before them (raw), whether
     /// the record buttons arm strips for a multitrack take, and what's armed ("s0",
-    /// "b1", "o2").
+    /// "b1", "o2"). The folder recordings go to: nil for ~/Music/PatchPrimeMac.
     public var recordFormat = "flac"
+    public var recordFolder: String?
     public var recordProcessed = false
     public var multitrack = false
     public var armed: [String] = []
@@ -305,7 +306,7 @@ public struct Settings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case version, strips, buses, outputs, hardwareOutputEnabled, hardwareLimit, savedRates,
             clockDevice, sampleRate, bufferFrames, deviceBuffers, keepOwnRate, lastScene,
-            cueOutput, cueLevelDb, cuePreFader, pluginFilter, recordFormat, recordProcessed, multitrack, armed, playInto, playLoop, pads, padsInto, padsSeeded
+            cueOutput, cueLevelDb, cuePreFader, pluginFilter, recordFormat, recordFolder, recordProcessed, multitrack, armed, playInto, playLoop, pads, padsInto, padsSeeded
     }
 
     // By hand, so a settings file from an older version loads with defaults for what
@@ -331,6 +332,7 @@ public struct Settings: Codable, Equatable, Sendable {
         cuePreFader = try c.decodeIfPresent(Bool.self, forKey: .cuePreFader) ?? d.cuePreFader
         pluginFilter = try c.decodeIfPresent(PluginFilter.self, forKey: .pluginFilter) ?? d.pluginFilter
         recordFormat = try c.decodeIfPresent(String.self, forKey: .recordFormat) ?? d.recordFormat
+        recordFolder = try c.decodeIfPresent(String.self, forKey: .recordFolder)
         recordProcessed = try c.decodeIfPresent(Bool.self, forKey: .recordProcessed) ?? d.recordProcessed
         multitrack = try c.decodeIfPresent(Bool.self, forKey: .multitrack) ?? d.multitrack
         armed = try c.decodeIfPresent([String].self, forKey: .armed) ?? d.armed

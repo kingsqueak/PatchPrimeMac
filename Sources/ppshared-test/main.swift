@@ -219,6 +219,11 @@ do {
     let old = #"{"strips":[]}"#
     check("settings from before plugins load with the default filter",
         (try? JSONDecoder().decode(Settings.self, from: Data(old.utf8)))?.pluginFilter == PluginFilter())
+    check("settings from before the recordings folder use the default one",
+        (try? JSONDecoder().decode(Settings.self, from: Data(old.utf8)))?.recordFolder == nil)
+    var chosen = Settings(); chosen.recordFolder = "/Volumes/Audio/Recordings"
+    let back = try? JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(chosen))
+    check("a chosen recordings folder is kept", back?.recordFolder == "/Volumes/Audio/Recordings")
 }
 
 // Store.

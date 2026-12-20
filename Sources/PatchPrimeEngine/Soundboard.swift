@@ -21,7 +21,7 @@ enum BuiltInSounds {
     ]
 
     static var bundled: URL? { Bundle.main.resourceURL?.appendingPathComponent("Sounds", isDirectory: true) }
-    static var folder: URL { RecordingFiles.folder.appendingPathComponent("Soundboard", isDirectory: true) }
+    static var folder: URL { RecordingFiles.defaultFolder.appendingPathComponent("Soundboard", isDirectory: true) }
 }
 
 extension Engine {

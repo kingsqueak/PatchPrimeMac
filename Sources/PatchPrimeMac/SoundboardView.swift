@@ -56,7 +56,7 @@ struct SoundboardView: View {
                 Menu {
                     Button("Put Back the Built-in Sounds") { model.send("pad-builtin") }
                     Button("Show Sounds in Finder") {
-                        let folder = URL(fileURLWithPath: snap.recordFolder).appendingPathComponent("Soundboard")
+                        let folder = URL(fileURLWithPath: snap.soundboardFolder, isDirectory: true)
                         NSWorkspace.shared.open(folder)
                     }
                 } label: { Image(systemName: "ellipsis.circle") }

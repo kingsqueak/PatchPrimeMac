@@ -74,10 +74,13 @@ public struct Snapshot: Codable, Sendable, Equatable {
     public var cued: [String] = []
     public var pluginScan = PluginScanState()
     /// Recording now: seconds written, by strip ("s0", "b1", "o2"); whether a
-    /// multitrack take is running; and where recordings go.
+    /// multitrack take is running; where recordings go, and whether that's the
+    /// default folder; and where the soundboard's sounds are (always the default).
     public var recording: [String: Double] = [:]
     public var takeRunning = false
     public var recordFolder = ""
+    public var recordFolderIsDefault = true
+    public var soundboardFolder = ""
     /// The player: the file it's playing (nil when stopped), and where it plays now.
     public var player: PlayerState?
     public var playInto = ""
